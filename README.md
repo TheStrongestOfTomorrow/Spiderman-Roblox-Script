@@ -1,84 +1,145 @@
-# SPIDER-MAN MOVEMENT ENGINE v3.6 — Roblox (Single-File LocalScript)
+# SPIDEY ENGINE v4.0 — Roblox Spider-Man Movement Engine
 
-A complete, self-contained, **client-side** Spider-Man movement engine for Roblox inspired by Insomniac's Spider-Man games.
-One script. Zero server dependencies. Zero RemoteEvents. **Zero external assets** — webs are plain white local Beams, audio cues use built-in engine sounds, so visuals and physics render instantly on every executor. All animations are procedural (no Animation IDs).
+A complete, self-contained, **client-side** Spider-Man movement engine for Roblox inspired by Insomniac's *Spider-Man* games.
+
+**One bundled LocalScript. Zero server dependencies. Zero RemoteEvents. Zero external assets.** All webs, wings, impact rings and speed lines are procedurally generated `Beam`/`Part` instances, audio uses built-in engine sounds, and every animation is procedural (no Animation IDs). Source code is maintained as clean modules in `src/` and compiled into a single `spidey.lua` bundle.
 
 ## Execute (Loadstring)
 
-Copy and paste this into your executor:
+Paste this into your executor (or `loadstring` from a LocalScript):
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/TheStrongestOfTomorrow/Spiderman-Roblox-Script/main/spiderman.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/TheStrongestOfTomorrow/Spiderman-Roblox-Script/main/spidey.lua"))()
 ```
 
-> **Executor caching the old file?** Append a version tag to bust the cache:
-> `loadstring(game:HttpGet("...spiderman.lua?v=3.6"))()`
+> **Executor caching an older version?** Bust the cache with a version tag:
+> ```lua
+> loadstring(game:HttpGet("https://raw.githubusercontent.com/TheStrongestOfTomorrow/Spiderman-Roblox-Script/main/spidey.lua?v=4.0"))()
+> ```
 
-- Verify you are on the current build: the console must print **`[SPIDEY ENGINE v3.6]`**.
-- Press **RightShift** in-game to open / hide the control panel.
-- Re-executing the script automatically destroys the previous instance (no duplicates).
-- Everything cleans itself up on death / respawn (Maid garbage-collection pattern).
+- The console must print **`[SPIDEY ENGINE v4.0] Loaded`**.
+- Press **RightShift** in-game, or tap the floating red **S** icon, to open/close the control panel.
+- Re-executing cleanly destroys the previous instance (no duplicate connections or GUIs).
+- All state, joints, physical properties, FOV and jump power are restored on death, respawn and unload.
+- **Persistence:** keybinds, toggles and tuning sliders are saved to `spidey_engine_v4.cfg` via `readfile`/`writefile` when the executor supports it, with `_G` fallback, so settings survive re-executes and re-joins. Delete that file (or press **RESET ALL KEYBINDS & MOVES**) to restore defaults.
 
-## Files
+> Legacy path `main/spiderman.lua` is kept as an identical built bundle for existing loadstrings. `dist/spidey.lua` is the build artifact.
 
-| File | Description |
-|------|-------------|
-| `spiderman.lua` | The full movement engine — one production-ready LocalScript (~2,700 lines) |
-| `README.md` | This documentation |
+## Project Structure
 
-## Controls (Insomniac's Spider-Man inspired)
+```
+.
+├── src/                     # Modular Lua sources (load order = numeric prefix)
+│   ├── 01_bootstrap.lua     # Banner, services, engine guard, shared scope
+│   ├── 02_config.lua        # Physics CONFIG, theme, persistent settings
+│   ├── 03_utils.lua         # Maid, math, audio, raycast filter, R15/R6 rig
+│   ├── 04_state.lua         # State machine, move registry, input state
+│   ├── 05_visuals.lua       # Web beams, anchor attachments, impact FX
+│   ├── 06_swing.lua         # Pendulum swing + auto-chaining
+│   ├── 07_pointlaunch.lua   # Point Launch + perch & boost
+│   ├── 08_gapzip.lua        # Tight Gap Zip
+│   ├── 09_sling.lua         # Dual-Web Slingshot
+│   ├── 10_wall.lua          # Wall climb / sprint / vault / corner wrap
+│   ├── 11_tricks.lua        # Upright recovery + Air Tricks
+│   ├── 12_slide.lua         # Zero-friction Ground Slide
+│   ├── 13_airzip_wings_dive.lua # Air Zip, Web Wings, Steep Dive
+│   ├── 14_corner_charge.lua # Corner Tethering + Charge Jump
+│   ├── 15_cleanup.lua       # Global cleanup
+│   ├── 16_ui_core.lua       # UI primitives, viewport helpers, toasts
+│   ├── 17_ui_mobile.lua     # Responsive touch grid + optional joystick
+│   ├── 18_ui_panel.lua      # Tabbed panel, tuning sliders, HUD, reticle
+│   ├── 19_input.lua         # Keyboard routing + key capture
+│   └── 20_main.lua          # RenderStep, Heartbeat, lifecycle, Destroy
+├── dist/spidey.lua          # Generated single-file bundle
+├── spidey.lua               # Generated bundle (canonical loadstring target)
+├── spiderman.lua            # Generated bundle (legacy loadstring path)
+└── tools/
+    ├── build.py             # Bundler + Lua syntax check (luaparser)
+    ├── mock_roblox.lua      # Minimal Roblox runtime mock
+    └── test_runtime.py      # Smoke test via lupa (init → input → physics → destroy)
+```
 
-| # | Move | Key | Mode |
-|---|------|-----|------|
-| 1 | Web Swing | `E` | **Hold** — fires at real surfaces (8-ray smart anchor search + LOS check); W reels in, S lowers arc, alternating hands & procedural arm aim |
-| 2 | Corner Tethering | `A` / `D` or `Q` | While swinging — procedurally whips 90° around building corners without losing momentum |
-| 3 | Point Launch | `F` | Tap — dual-web pull to reticle target; perches stably on arrival; Space boosts forward (mid-flight Space = zip boost) |
-| 4 | Quick Air Zip | `Space` | Tap in mid-air for instant forward web traversal burst |
-| 5 | Steep Air Dive | `LeftControl` / `C` | Hold in air — aerodynamic terminal velocity bullet dive; converts kinetic momentum directly into swing speed on attach! |
-| 6 | Web Wings (Gliding) | `Q` | Tap/Hold in air — deploy underarm web wings mid-air; pitch/yaw banking controls; chains cleanly into swings |
-| 7 | Tight Gap Zip | `Space` | Tap near gap — detects openings & crevices with dual-web pull & bulletproof collision bypass |
-| 8 | Dual-Web Slingshot | `R` | Tap / Hold — smart dual-anchor lock; walk back with `S` to stretch, release to launch |
-| 9 | Ground Charge Jump | `LeftControl` + `Space` | Hold on ground — compress kinetic energy in a deep crouch, release for explosive rocket leap |
-| 10 | Sprint (Ground / Wall) | `LeftShift` | **Hold** — run at 27 on ground, wall-sprint at 40 (R2 parkour) |
-| 11 | Wall Climb & Corner Transfer | **PASSIVE** | Run or jump at wall to stick & climb; automatic **Rooftop Ledge Vault**; **90° Wall Corner Transfer**; `Space` jumps off |
-| 12 | Ground Slide | `LeftShift` / `C` | Auto on fast landings (> 40 speed) OR manual trigger while sprinting on ground! |
-| 13 | Air Tricks | `G` + WASD | Hold in freefall (framerate-independent rotation, symmetrical R15/R6 tuck poses) |
+### Build & Test (local development)
 
-**Space** priority: wall jump-off > swing release-jump (Insomniac X) > mid-flight Point Launch zip boost > perched Point Launch boost > Tight Gap Zip > Quick Air Zip > default jump.
-**E** is swing-only — no shared keybinds.
+```bash
+python3 tools/build.py          # compile src/*.lua -> dist/spidey.lua, spidey.lua, spiderman.lua
+python3 tools/build.py --check  # verify committed bundles match src/
+python3 tools/test_runtime.py   # execute bundle against mock Roblox runtime
+```
 
-## UI Panel (RightShift / X button / floating icon)
+The bundler concatenates the modules into **one Lua 5.1/Luau-compatible chunk** sharing a single lexical scope — no runtime `require()`, no asset loading, no custom module loader, so `loadstring(game:HttpGet(...))()` works identically in executors and LocalScripts.
 
-- **Mobile-friendly toggle** — close the panel with its **X button** (top-right of the header); a movable red **S icon** appears on the right edge — **tap it to re-open** the panel, **drag it** anywhere to keep it out of the way (mobile players cannot press RightShift; desktop can still use RightShift).
-- **Movable header** — drag the title bar (mouse or touch delta with multi-touch tracking) to reposition the dark-glass panel.
-- **Per-move toggle switch** — green = active, red = disabled. Disabling a move blocks its input listener.
-- **Keybind rebind button** — shows the active `Enum.KeyCode.Name`; click it, press any key to rebind (`ESC` cancels).
-- **RST button** — restores that move's factory default keybind.
-- **Enable Mobile Buttons** — instantiates an ergonomic 4x3 compact responsive touch button grid (12 moves) that fits on mobile screens without overflowing or obscuring the camera.
-- **Lock Mobile Layout** — UNLOCKED = yellow border + drag-and-drop repositioning; LOCKED = borders removed, taps trigger moves cleanly with dedicated touch tracking (zero multi-touch jitter).
+## Controls (all keybinds rebindable in the panel)
 
-## Mechanics Highlights
+| # | Move | Default | Mode |
+|---|------|---------|------|
+| 1 | Web Swing + Auto-Chain | `E` | **Hold** — 8-ray smart anchor search with LOS & sharp-edge scoring, true `RopeConstraint` pendulum; `W` reels in, `S` lowers arc; releasing `E` flings with ×1.18 momentum. Holding `E` chains into the next anchor automatically. |
+| 2 | Point Launch | `F` | Tap — dual-web pull to crosshair point, stable perch on arrival; `Space` boosts forward. |
+| 3 | Tight Gap Zip | `Space` | Contextual — detects narrow openings with dual-web pull and temporary collision bypass. |
+| 4 | Dual-Web Slingshot | `R` | Tap/hold — dual anchor lock; walk back with `S`, webs heat white → gold → red, release to launch. |
+| 5 | Sprint (Ground / Wall) | `LeftShift` | **Hold** — 27 studs/s ground, 40 studs/s wall-sprint. |
+| 6 | Wall Climb (Passive) | `AUTO` | Run or jump at a wall to stick & climb; automatic Rooftop Ledge Vault and 90° corner transfer; `Space` jumps off. |
+| 7 | Air Tricks | `G` | **Hold** + WASD — front/backflips & barrel rolls with R15/R6 tuck poses. |
+| 8 | Ground Slide | `LeftShift` | Auto on fast landing (> 40 studs/s) or tap while sprinting; zero-friction superhero slide pose. |
+| 9 | Quick Air Zip | `Space` | Contextual — mid-air forward web burst (75 studs/s). |
+| 10 | Web Wings (Gliding) | `Q` | Tap in air — underarm web wing membranes, WASD pitch & banking; chains into swings. |
+| 11 | Steep Air Dive | `LeftControl` / `C` | **Hold** in air — aerodynamic bullet dive to 175 studs/s, converts kinetic energy into swing speed; dive-bomb impact shockwave. |
+| 12 | Ground Charge Jump | `LeftControl` + `Space` | Hold on ground to crouch-charge, release for explosive rocket leap. |
+| 13 | Corner Tethering | `Q` or `A`/`D` | While swinging — whip 90° around building corners at full speed. |
+| — | Panel Toggle | `RightShift` | Reserved key (cannot be rebound). |
 
-- **Web Swing (true RopeConstraint physics)** — an 8-ray multi-tier smart search (high roofs, avenue skyscrapers, street facades, overhead bridges) hunts for real surfaces within 360 studs with character line-of-sight validation. If an ideal sharp roof edge is hit, it takes priority; if only rounded/mesh surfaces are present, it gracefully falls back to the best physical surface above the player (zero missed swings). Alternates left and right web hands based on anchor angle, with procedural arm aiming towards the anchor point. Dynamic pendulum energy pump: `W` reels in (10 studs/s), `S` lowers the arc (8 studs/s) for deeper drops. Releasing `E` or tapping `Space` flings out of the arc with horizontal momentum preserved and multiplied ×1.18. Framerate-independent drag ensures identical physics at 60Hz, 144Hz, and 240Hz+.
-- **Corner Tethering** — press `A` or `D` (or tap `Q`) while swinging near a building corner: Spider-Man procedurally plants a secondary pivot tether and whips 90° around the facade without losing forward pendulum speed, exactly matching Insomniac's city cornering.
-- **Web Wings (Gliding)** — tap `Q` in mid-air to deploy underarm web wings (procedural dual Beams attached between torso and wrists). Provides smooth aerodynamic gliding with WASD pitch and yaw banking controls (`W` dips nose for speed, `S` flattens glide, `A`/`D` banks roll). Chains seamlessly into a Web Swing, Quick Air Zip, or Wall Climb.
-- **Steep Air Dive & Kinetic Swing Conversion** — hold `LeftControl` or `C` while airborne to enter a streamlined vertical bullet dive accelerating rapidly to terminal velocity (up to 180 studs/s) with aerodynamic camera FOV expansion. Attaching a Web Swing during or right out of a dive directly converts your accumulated dive velocity into raw pendulum launch kinetic energy.
-- **Dynamic Insomniac HUD Reticle** — a lightweight, zero-asset circular HUD reticle that dynamically highlights valid Point Launch perches and swing anchor targets via `Camera:WorldToViewportPoint`. Expands and snaps with a sleek lock ring when a prime ledge or spire is in view.
-- **Point Launch & Perch** — `F` renders dual web strands from both hands and pulls at 185 studs/s. Tapping `Space` mid-flight executes a **Mid-Flight Zip Boost** flinging past the point. Arriving at the target point opens a stable **Perch** (gravity stabilized so you don't slide off spires or ledges) with a 3-second launch window: `Space` = `Look * 135 + Up * 45` boost; pressing WASD steps off into free movement.
-- **Tight Gap Zip** — detects narrow passages, windows, and interior crevices where the center path is open while flanking surfaces are within 10 studs. Fires dual web strands to the gap edges, smoothly pulls through in 0.12 s with safe collision bypass and a `Look * (speed + 28)` exit fling. Collision state is guaranteed to restore under all exit conditions.
-- **Dual-Web Slingshot** — automatically acquires dual anchors on press when valid flanking geometry is present. Walking backward builds tension `T = clamp((dist - initial) / maxStretch, 0, 1)`: WalkSpeed slows progressively, FOV ramps 70 to 110, webs heat White > Light Yellow > Deep Red. Release at `T >= 0.45` or automatically at `T = 1.0` for `Dir * T * 250` launch at 35° elevation in `Freefall` state (no ground friction drag). Features an 8-second safety timeout and clean jump cancellation so you never get stuck.
-- **Ground Charge Jump** — hold `LeftControl` + `Space` while grounded to compress into a deep kinetic charge pose. Release to unleash an explosive vertical rocket leap (`Up * 110 + Look * 45`) accompanied by built-in audio cues, perfect for vaulting directly into a high-altitude Web Swing or Web Wings glide.
-- **Passive Wall System, Rooftop Ledge Vault & Corner Transfer** — running or jumping into any vertical surface (|Normal.Y| < 0.3, within 4.8 studs) auto-attaches you flat against it; climb at 15 studs/s with WASD, **hold `LeftShift` to wall-sprint at 40 studs/s upright**. Crawl posture correctly keeps chest to wall and aligns head with crawl direction with procedural limb movement. When climbing to the top lip of a building, Spider-Man automatically performs a **Rooftop Ledge Vault** up and onto the roof. When navigating around 90° building corners (both outer and inner corners), the engine performs an automatic **Wall Corner Transfer** to maintain seamless wall contact without dropping. `Space` performs an outward jump-off.
-- **Ground Sprint & Superhero Slide** — hold `LeftShift` on the ground to sprint at 27 studs/s (preserves and restores game-specific walkspeeds). Landing above 40 studs/s with Shift held — or pressing Slide/Crouch while sprinting — enters a zero-friction slide with a **procedural superhero slide pose** (leading leg extended, rear leg tucked) and pops upright on exit.
-- **Air Tricks** — `G+W` frontflip, `G+S` backflip, `G+A/D` barrel rolls with framerate-independent rotation scaling (`dt * 60`). Symmetrical Motor6D shoulder/hip tuck poses for both R15 and R6 rigs, auto-recovering upright below 14 studs altitude.
-- **Quick Air Web Zip** — tapping `Space` in mid-air (when not swinging, climbing, or gap zipping) fires a quick dual web forward and delivers an instant 75 studs/s traversal burst.
-- **Zero-Asset Built-in Audio** — subtle, clean web swishes (`action_swish.mp3`), launch pops (`action_jump.mp3`), and landing/slide sounds (`action_footsteps_plastic.mp3`) using Roblox's built-in core sounds.
+**`Space` priority:** charge release > wall jump-off > swing release-jump > Point Launch boost > Tight Gap Zip > Quick Air Zip > engine-owned normal jump. `Escape` cancels key capture.
+
+## Control Panel (v4.0 Overhaul)
+
+- **Tabbed dark-glass UI** — `MOVES` (per-move toggle, rebind button, RST reset, description), `TUNING` (9 live physics sliders), `SETTINGS` (feature toggles, 5 web color presets, config actions), `ABOUT` (controls & build info).
+- **Responsive layout** — panel and touch grid adapt to viewport size; draggable header and floating **S** re-open icon are clamped on-screen on resize.
+- **Keybind capture** — shows shared-key notices for contextual binds, blocks reserved keys (`RightShift`, `Escape`), and clears stuck movement/modifier state on capture.
+- **Dynamic HUD Reticle v2** — classifies what you're aiming at and changes color/label: cyan **ANCHOR** (swing), gold **PERCH** (Point Launch ledge), white **TARGET**, with expanding lock ring and distance readout.
+- **Optional Telemetry Widget** — live state, speed, altitude, FPS and momentum/tension/charge bar.
+- **Speed Lines & Impact FX** — velocity-reactive edge lines, web anchor flashes and dive-bomb shockwaves (toggleable).
+- **Mobile v4** — responsive 4-column touch grid (draggable when unlocked), optional virtual movement thumbstick, multi-touch-safe release tracking.
+
+## What's New in v4.0
+
+- **Modular `src/` architecture + deterministic bundler** with Lua syntax validation and a mock-runtime smoke test.
+- **Persistent settings** via `readfile`/`writefile` (with `_G` fallback).
+- **Auto-Chain Web Swing** — holding `E` automatically acquires the next anchor for uninterrupted city traversal.
+- **Dive-Bomb Impact** — high-speed dive landings emit a shockwave ring, camera pulse and chain into a slide.
+- **Engine-owned jump** — disables Roblox's built-in `JumpPower` while active so contextual `Space` actions never double-jump; restores original jump power on unload.
+- **Web color presets** (Classic, Crimson, Cobalt, Gold, Symbiote) and live physics tuning.
+- **Touch joystick** and responsive mobile touch grid.
+- **Full bug-fix pass** (see below).
+
+### Bugs Fixed
+
+| Bug | Fix |
+|-----|-----|
+| Steep Air Dive used `math.min(..., -terminal)`, instantly snapping to −175 studs/s | Use `math.max` so gravity accelerates smoothly to the clamp |
+| `Tricks.RestoreJoints` lerped `data.C0` toward itself (no-op), leaving limbs stuck in tuck poses | Lerp from current `Motor.C0` toward rest `data.C0` |
+| Slingshot phase 1 searched the **same** side twice instead of the opposite anchor | Compute `oppositeSign` from the acquired hand |
+| Ground Slide allowed starting from `WallCrawling` without detaching, and used friction `0.7` | Restrict to `Idle` and use a true zero-friction `PhysicalProperties` |
+| Slide/respawn could restore `CustomPhysicalProperties` onto the wrong character's `RootPart` | Track `Rig.SavedRoot` + `Rig.SavedPhysProps` and restore on the original part |
+| Anti-stuck cleared `Swing.Active` directly, leaving `AutoRotate` off and arms raised | Call `Swing.End(false)` / `PointLaunch.Cancel()` |
+| `Camera.FieldOfView` lerp used fixed `0.1` (framerate dependent) and was never restored | Exponential `1 - exp(-rate*dt)` lerp; restore `OrigFOV` on destroy |
+| Built-in Roblox Space jump conflicted with Charge Jump / boosts | Engine sets `JumpPower = 0`, provides explicit `engineJump()` fallback, restores original on destroy |
+| Hardcoded `C`, `Space`, `Q`, `LeftShift` checks broke after rebinding; `gameProcessed` was bypassed for Space/Q | Unified key-name routing from the move registry; respect `gameProcessed` |
+| Key capture leaked held `moveKeys`/modifier flags | Clear input state on capture start/finish |
+| `CornerTether` visuals weren't maid-tracked and could compute a zero whip direction | Parent to `webMaid`, safe `unitOr`, keep whip tangent away from wall |
+| `Wings.Step` ignored `CONFIG.GlidingSteerRate` and used unflattened `RightVector` | Framerate-independent yaw steering with flattened heading |
+| `Wings.End` destroyed only some web instances; `playSound` parented sounds to Workspace | Unified `webMaid` cleanup; sounds parented to `FXFolder` and maid-managed |
+| Header drag fired when clicking the X close button | Skip drag when `input.Target == closeBtn` |
+| Disabling mobile buttons mid-hold could leave `Shift` stuck | `releaseAllMobile()` before rebuilding and on unlock transitions |
+| Camera shake compounded random offsets each frame | Apply offset relative to a stored pre-shake CFrame and undo next frame |
+| Respawn `WaitForChild` timeout could leave stale character references | Guard with `pcall` before `refreshRig()` |
+| `math.pow` is unavailable in some Luau/Lua runtimes | Use `^` operator |
 
 ## Technical Notes
 
-- 100% LocalScript — all Beams, Attachments and ScreenGuis are created with `Instance.new()` locally and parented to a client-only FX folder / CoreGui (PlayerGui fallback).
-- Movement is driven by `AssemblyLinearVelocity` / CFrame writes on `HumanoidRootPart`; because the client owns its character's network physics, motion replicates to other players natively while the web visuals stay client-only.
-- **Zero external assets** — web strands and wings are plain white Beams (`RGB 240, 240, 255`, Width 0.22 → 0.08); sounds use built-in engine assets, so nothing can fail to load.
+- **100% LocalScript** — all `Beam`, `Attachment`, `Part`, `Sound` and `ScreenGui` instances are client-only in `SpideyFX_Client` / `CoreGui` (with `PlayerGui` fallback).
+- Motion is driven by `AssemblyLinearVelocity` / `CFrame` writes on `HumanoidRootPart`; Roblox's client-owned character physics replicates movement to other players natively while web visuals stay local.
+- **Zero external assets** — webs are tapered white (or preset-colored) Beams, impact FX are procedural neon parts, sounds are Roblox core sounds (`action_swish`, `action_jump`, `action_footsteps_plastic`).
+- `readfile`/`writefile` are optional: environments without filesystem access silently fall back to `_G.__SPIDEY_SETTINGS_V4` and in-memory settings.
 
 ## Disclaimer
 
